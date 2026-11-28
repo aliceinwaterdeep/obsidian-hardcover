@@ -236,6 +236,14 @@ Customize how note filenames are generated using variables like `{{editionTitle}
 
 Default: `{{editionTitle}} ({{editionYear}})`
 
+Variables can be transformed with filters, chained with `|`:
+
+- `lower` and `upper`
+- `first`: keeps the first word
+- `replace("a", "b")`: replaces every `a` with `b`. Use double quotes for both arguments and a non-empty search string.
+
+For example, `{{editionTitle | replace(":", " -") | lower}}`.
+
 Notes are identified using the Hardcover Book ID (`hardcoverBookId` in the frontmatter) so you're free to choose whatever filename suits your vault.
 
 ### Grouping Options

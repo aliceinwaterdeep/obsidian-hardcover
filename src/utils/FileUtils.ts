@@ -1,5 +1,6 @@
 import { normalizePath } from "obsidian";
 import { TemplateVariables } from "src/types";
+import { renderTemplate } from "./TemplateParser";
 
 export class FileUtils {
 	sanitizeFilename(name: string): string {
@@ -41,88 +42,19 @@ export class FileUtils {
 		template: string,
 		availableData: TemplateVariables,
 	): string {
-		let filename = template;
+		const values: Record<string, string> = {
+			bookId: availableData.bookId ? String(availableData.bookId) : "",
+			editionId: availableData.editionId ? String(availableData.editionId) : "",
+			bookTitle: availableData.bookTitle ?? "",
+			editionTitle: availableData.editionTitle ?? "",
+			bookAuthors: (availableData.bookAuthors ?? []).join(", "),
+			editionAuthors: (availableData.editionAuthors ?? []).join(", "),
+			bookYear: this.extractYear(availableData.bookReleaseDate),
+			editionYear: this.extractYear(availableData.editionReleaseDate),
+		};
 
-		// {{editionTitle}}
-		const editionTitleValue = availableData.editionTitle;
-		if (editionTitleValue) {
-			filename = filename.replace(/\{\{editionTitle\}\}/g, editionTitleValue);
-		}
-
-		// {{bookTitle}}
-		const bookTitleValue = availableData.bookTitle;
-		if (bookTitleValue) {
-			filename = filename.replace(/\{\{bookTitle\}\}/g, bookTitleValue);
-		}
-
-		// {{editionAuthors}}
-		const editionAuthorsValue = availableData.editionAuthors;
-		if (editionAuthorsValue && Array.isArray(editionAuthorsValue)) {
-			const authorsString = editionAuthorsValue.join(", ");
-			filename = filename.replace(/\{\{editionAuthors\}\}/g, authorsString);
-		}
-
-		// {{bookAuthors}}
-		const bookAuthorsValue = availableData.bookAuthors;
-		if (bookAuthorsValue && Array.isArray(bookAuthorsValue)) {
-			const authorsString = bookAuthorsValue.join(", ");
-			filename = filename.replace(/\{\{bookAuthors\}\}/g, authorsString);
-		}
-
-		// {{editionYear}}
-		const editionReleaseDateValue = availableData.editionReleaseDate;
-		if (editionReleaseDateValue) {
-			try {
-				const year = new Date(editionReleaseDateValue).getFullYear();
-				if (!isNaN(year)) {
-					filename = filename.replace(/\{\{editionYear\}\}/g, year.toString());
-				} else {
-					filename = filename.replace(/\{\{editionYear\}\}/g, "");
-				}
-			} catch (error) {
-				console.error(
-					"Error extracting year from edition release date:",
-					error,
-				);
-				filename = filename.replace(/\{\{editionYear\}\}/g, "");
-			}
-		} else {
-			filename = filename.replace(/\{\{editionYear\}\}/g, "");
-		}
-
-		// {{bookYear}}
-		const bookReleaseDateValue = availableData.bookReleaseDate;
-
-		if (bookReleaseDateValue) {
-			try {
-				const year = new Date(bookReleaseDateValue).getFullYear();
-				if (!isNaN(year)) {
-					filename = filename.replace(/\{\{bookYear\}\}/g, year.toString());
-				} else {
-					filename = filename.replace(/\{\{bookYear\}\}/g, "");
-				}
-			} catch (error) {
-				console.error("Error extracting year from book release date:", error);
-				filename = filename.replace(/\{\{bookYear\}\}/g, "");
-			}
-		} else {
-			filename = filename.replace(/\{\{bookYear\}\}/g, "");
-		}
-
-		// {{bookId}}
-		const bookIdValue = availableData.bookId;
-		if (bookIdValue) {
-			filename = filename.replace(/\{\{bookId\}\}/g, String(bookIdValue));
-		}
-
-		// {{editionId}}
-		const editionIdValue = availableData.editionId;
-		if (editionIdValue) {
-			filename = filename.replace(/\{\{editionId\}\}/g, String(editionIdValue));
-		}
-
-		// clean up empty brackets and extra spacing
-		filename = filename
+		const filename = renderTemplate(template, values)
+			// clean up empty brackets and extra spacing
 			.replace(/\(\s*\)/g, "")
 			.replace(/\[\s*\]/g, "")
 			.replace(/\{\s*\}/g, "")
@@ -130,10 +62,12 @@ export class FileUtils {
 			.replace(/\s+/g, " ")
 			.trim();
 
-		// replace any unsupported template variables with empty string
-		filename = filename.replace(/\{\{[^}]+\}\}/g, "");
-
 		return this.sanitizeFilename(filename) + ".md";
+	}
+
+	private extractYear(date?: string): string {
+		const year = date ? new Date(date).getFullYear() : NaN;
+		return isNaN(year) ? "" : String(year);
 	}
 
 	escapeMarkdownCharacters(text: string): string {

@@ -1,4 +1,5 @@
 import { PluginSettings } from "src/types";
+import { parseTemplate } from "src/utils/TemplateParser";
 
 export class QueryBuilder {
 	private settings: PluginSettings;
@@ -25,21 +26,15 @@ export class QueryBuilder {
 			}
 		}
 
-		// step 2: parse filename template for {{variables}}
-		const filenameVarMatches = filenameTemplate.match(/\{\{(\w+)\}\}/g);
-		if (filenameVarMatches) {
-			for (const match of filenameVarMatches) {
-				// extract variable name: {{editionTitle}} -> editionTitle
-				const varName = match.replace(/\{\{|\}\}/g, "");
-
-				// handle  year variables
-				if (varName === "bookYear") {
-					required.add("bookReleaseDate");
-				} else if (varName === "editionYear") {
-					required.add("editionReleaseDate");
-				} else {
-					required.add(varName);
-				}
+		// step 2: parse filename template for {{variables}}, which may have filters
+		for (const { name: varName } of parseTemplate(filenameTemplate)) {
+			// handle year variables
+			if (varName === "bookYear") {
+				required.add("bookReleaseDate");
+			} else if (varName === "editionYear") {
+				required.add("editionReleaseDate");
+			} else {
+				required.add(varName);
 			}
 		}
 
