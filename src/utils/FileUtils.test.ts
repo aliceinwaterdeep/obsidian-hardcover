@@ -99,6 +99,16 @@ describe("FileUtils", () => {
 			).toBe("Author One, Author Two, Author Three.md");
 		});
 
+		test("applies filters", () => {
+			const metadata = { editionTitle: "All Systems Red" };
+			expect(
+				fileUtils.processFilenameTemplate(
+					'{{editionTitle | lower | replace(" ", "-")}}',
+					metadata,
+				),
+			).toBe("all-systems-red.md");
+		});
+
 		test("handles empty authors array", () => {
 			const metadata = {
 				editionTitle: "Test Book",

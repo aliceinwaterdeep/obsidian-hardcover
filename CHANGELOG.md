@@ -1,5 +1,9 @@
 # Changelog
 
+### Added
+
+- Filename templates now support chaining the `lower`, `upper`, `first`, and `replace` filters.
+
 ## 2.3.1
 
 ### Fixed

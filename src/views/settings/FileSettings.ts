@@ -1,10 +1,11 @@
 import { Setting, SettingDefinition } from "obsidian";
 import { DEFAULT_FILENAME_FORMAT } from "src/config/defaultSettings";
 import ObsidianHardcover from "src/main";
+import { parseTemplate } from "src/utils/TemplateParser";
 import { markSettingAsRequired } from "../ui/SettingsHelpers";
 
 const FILENAME_TEMPLATE_DESC =
-	"Pattern used to generate filenames. Available variables: {{bookId}}, {{editionId}}, {{bookTitle}}, {{editionTitle}}, {{bookAuthors}}, {{editionAuthors}}, {{bookYear}}, {{editionYear}}.";
+	'Pattern used to generate filenames. Available variables: {{bookId}}, {{editionId}}, {{bookTitle}}, {{editionTitle}}, {{bookAuthors}}, {{editionAuthors}}, {{bookYear}}, {{editionYear}}. Filters: lower, upper, first, replace("a", "b"), e.g. {{editionTitle | lower}}.';
 
 function configureFilenameTemplateSetting(
 	setting: Setting,
@@ -20,7 +21,19 @@ function configureFilenameTemplateSetting(
 				.setPlaceholder(DEFAULT_FILENAME_FORMAT)
 				.setValue(plugin.settings.filenameTemplate)
 				.onChange(async (value) => {
-					plugin.settings.filenameTemplate = value || DEFAULT_FILENAME_FORMAT;
+					const template = value || DEFAULT_FILENAME_FORMAT;
+
+					if (parseTemplate(template).some(({ filters }) => !filters)) {
+						text.inputEl.addClass("has-error");
+						setting.setDesc(
+							`${FILENAME_TEMPLATE_DESC} Check the filter names and arguments.`,
+						);
+						return;
+					}
+
+					text.inputEl.removeClass("has-error");
+					setting.setDesc(FILENAME_TEMPLATE_DESC);
+					plugin.settings.filenameTemplate = template;
 					await plugin.saveSettings();
 				}),
 		);
